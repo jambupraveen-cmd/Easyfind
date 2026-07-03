@@ -1,0 +1,8 @@
+{
+  "name": "Remix: Mobile E-Commerce App",
+  "description": "A mobile-first e-commerce application for iOS and Android, featuring user account management, a secure mock payment gateway, order tracking, and a rich product catalog.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

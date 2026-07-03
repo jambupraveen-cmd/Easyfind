@@ -1,0 +1,138 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User profile containing addresses and payment cards",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "The user ID"
+        },
+        "email": {
+          "type": "string",
+          "description": "The user's email address"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "The user's public display name"
+        },
+        "addresses": {
+          "type": "array",
+          "description": "Saved shipping addresses"
+        },
+        "cards": {
+          "type": "array",
+          "description": "Saved credit cards"
+        }
+      },
+      "required": ["uid", "email"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "E-commerce customer purchase order",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "ID of the customer"
+        },
+        "items": {
+          "type": "array",
+          "description": "List of ordered products and quantities"
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Calculated cost of items before shipping and tax"
+        },
+        "shipping": {
+          "type": "number",
+          "description": "Shipping fee"
+        },
+        "tax": {
+          "type": "number",
+          "description": "Estimated tax"
+        },
+        "discount": {
+          "type": "number",
+          "description": "Applied promo code discount"
+        },
+        "total": {
+          "type": "number",
+          "description": "Grand total paid"
+        },
+        "status": {
+          "type": "string",
+          "description": "Current dispatch and delivery status"
+        },
+        "shippingAddress": {
+          "type": "object",
+          "description": "Address for shipment"
+        },
+        "paymentMethod": {
+          "type": "object",
+          "description": "Payment card reference"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp of order creation"
+        },
+        "estimatedDelivery": {
+          "type": "string",
+          "description": "ISO timestamp of expected delivery date"
+        }
+      },
+      "required": ["userId", "items", "total", "status"]
+    },
+    "ProductReview": {
+      "title": "Product Review",
+      "description": "Review and star rating submitted for a purchased product",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique ID of the review"
+        },
+        "productId": {
+          "type": "string",
+          "description": "ID of the product being reviewed"
+        },
+        "userId": {
+          "type": "string",
+          "description": "ID of the user writing the review"
+        },
+        "userDisplayName": {
+          "type": "string",
+          "description": "Name of the user writing the review"
+        },
+        "rating": {
+          "type": "number",
+          "description": "Star rating from 1 to 5"
+        },
+        "comment": {
+          "type": "string",
+          "description": "Written commentary review text"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp of review submission"
+        }
+      },
+      "required": ["productId", "userId", "userDisplayName", "rating", "comment", "createdAt"]
+    }
+  },
+  "firestore": {
+    "profiles/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile details"
+    },
+    "orders/{orderId}": {
+      "schema": "Order",
+      "description": "Purchase orders"
+    },
+    "reviews/{reviewId}": {
+      "schema": "ProductReview",
+      "description": "Ratings and reviews of products"
+    }
+  }
+}
