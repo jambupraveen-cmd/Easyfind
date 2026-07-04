@@ -34,5 +34,11 @@ service cloud.firestore {
       allow create: if isSignedIn() && (request.resource.data.userId == request.auth.uid);
       allow update, delete: if isSignedIn() && (resource.data.userId == request.auth.uid);
     }
+
+    // Product Rules
+    match /products/{productId} {
+      allow read: if true; // Catalog is public
+      allow create, update: if isSignedIn(); // Logged-in vendors/users can list products
+    }
   }
 }

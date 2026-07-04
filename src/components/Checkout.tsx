@@ -3,8 +3,10 @@ import confetti from 'canvas-confetti';
 import { 
   Lock, CreditCard, ChevronLeft, MapPin, CheckCircle, 
   AlertCircle, Shield, ArrowRight, ShieldCheck, KeyRound, Clock,
-  Smartphone, QrCode, Truck, Landmark, ExternalLink
+  Smartphone, QrCode, Truck, Landmark, ExternalLink,
+  Check, Sparkles, ThumbsUp, Gift, AlertTriangle, CalendarDays
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { CartItem, Address, SavedCard } from '../types';
 
 interface CheckoutProps {
@@ -32,6 +34,10 @@ export default function Checkout({
 }: CheckoutProps) {
   // Step navigation: 'info' -> 'otp' -> 'success'
   const [checkoutStep, setCheckoutStep] = useState<'info' | 'otp' | 'success'>('info');
+
+  // Professional Payment Success States (Scratch Card, Delivery Phases)
+  const [isScratched, setIsScratched] = useState(false);
+  const [scratchHovered, setScratchHovered] = useState(false);
 
   // Success celebration confetti trigger effect
   useEffect(() => {
@@ -395,7 +401,7 @@ export default function Checkout({
       const upiAppName = paymentMethod === 'phonepe' ? 'PhonePe' : paymentMethod === 'gpay' ? 'Google Pay' : paymentMethod === 'paytm' ? 'Paytm' : paymentMethod === 'amazonpay' ? 'Amazon Pay' : 'BHIM App';
       
       const { upiId, holder } = getMerchantUpiDetailsForApp(paymentMethod);
-      const upiLink = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(holder)}&am=${orderTotal}&cu=INR&tn=${encodeURIComponent("LuxeCart Order")}`;
+      const upiLink = `upi://pay?pa=${upiId}&pn=${encodeURIComponent(holder)}&am=${orderTotal}&cu=INR&tn=${encodeURIComponent("EasyFind0 Order")}`;
       
       // Redirect to selected UPI application ONLY if on mobile and not running inside a secure sandbox iframe
       const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
@@ -1474,32 +1480,232 @@ export default function Checkout({
 
       {/* STEP 3: SUCCESS VIEW */}
       {checkoutStep === 'success' && (
-        <div className="flex-1 flex flex-col items-center justify-center p-6 text-center my-auto">
-          <div className="w-16 h-16 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 mb-5 shadow-sm animate-bounce">
-            <CheckCircle className="w-8 h-8" />
-          </div>
+        <div className="flex-1 overflow-y-auto p-4 md:p-6 flex flex-col justify-between h-full bg-slate-950 text-white font-sans">
           
-          <span className="text-[10px] uppercase font-bold tracking-wider text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100 mb-3">
-            Capture Approved
-          </span>
-          
-          <h2 className="text-lg font-black text-slate-900 tracking-tight">Purchase Confirmed!</h2>
-          <p className="text-xs text-slate-500 max-w-xs mt-2 leading-relaxed font-medium">
-            Your e-commerce transaction was processed and encrypted successfully. Your physical item allocation is finalized.
-          </p>
-
-          <div className="bg-white border border-slate-200 rounded-xl p-3.5 mt-5 w-full max-w-xs text-xs space-y-1.5 font-mono text-left shadow-sm">
-            <p className="text-slate-500 font-semibold">Order ID: <strong className="text-slate-800">{confirmedOrderId}</strong></p>
-            <p className="text-slate-500 font-semibold">Authorized Code: <strong className="text-slate-800">AUTH_PCI_DSS_{Math.floor(100000 + Math.random() * 900000)}</strong></p>
-            <p className="text-slate-500 font-semibold">Gateway Status: <strong className="text-blue-600 font-black">SETTLED (SSL-256)</strong></p>
+          {/* A. Top Header Celebration */}
+          <div className="text-center py-4 shrink-0">
+            <motion.div
+              initial={{ scale: 0.5, opacity: 0 }}
+              animate={{ scale: [1.2, 1], opacity: 1 }}
+              transition={{ duration: 0.5, ease: 'easeOut' }}
+              className="mx-auto w-14 h-14 rounded-full bg-teal-500/10 border border-teal-500/30 flex items-center justify-center text-teal-400 mb-3 shadow-lg shadow-teal-500/5"
+            >
+              <CheckCircle className="w-8 h-8 animate-pulse" />
+            </motion.div>
+            
+            <span className="inline-block text-[9px] uppercase font-black tracking-widest text-teal-400 bg-teal-500/10 px-3 py-1 rounded-full border border-teal-500/20 mb-2 font-mono">
+              GATEWAY SECURED & APPROVED
+            </span>
+            <h2 className="text-base font-black text-white tracking-tight uppercase">Order Authorized Successfully!</h2>
+            <p className="text-[10px] text-slate-400 max-w-xs mx-auto mt-1 leading-normal font-medium">
+              Your physical allocation has been verified. Secure deposit ledger updated in real time.
+            </p>
           </div>
 
-          <button
-            onClick={() => onCancel(confirmedOrderId)} // This cancels the checkout modal and returns to main view with the orderId for auto tracking
-            className="mt-8 px-6 py-3 bg-slate-950 hover:bg-slate-900 rounded-lg text-xs font-bold text-white transition-all active:scale-95 shadow-md"
-          >
-            VIEW MY ORDERS
-          </button>
+          {/* B. Dynamic Custom Animations based on Payment Method */}
+          <div className="flex-1 flex flex-col items-center justify-center py-2 max-w-sm mx-auto w-full gap-4">
+            
+            {/* 1. UPI SUCCESS ANIMATIONS (PhonePe, GPay, Paytm, Amazon Pay, BHIM) */}
+            {(paymentMethod === 'phonepe' || paymentMethod === 'gpay' || paymentMethod === 'paytm' || paymentMethod === 'amazonpay' || paymentMethod === 'bhim') && (
+              <div className="w-full space-y-4">
+                
+                {/* Simulated merchant Audio Sound-Box widget */}
+                <motion.div
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.1 }}
+                  className="bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-900 rounded-2xl p-3.5 flex items-center gap-3 relative overflow-hidden"
+                >
+                  <div className="absolute top-0 right-0 w-16 h-16 bg-teal-500/5 rounded-full blur-xl" />
+                  <div className="w-11 h-11 rounded-xl bg-teal-500/10 border border-teal-500/20 flex flex-col items-center justify-center text-teal-400 relative">
+                    <Smartphone className="w-5 h-5" />
+                    {/* Pulsing Audio Ripples */}
+                    <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-teal-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-teal-500"></span>
+                    </span>
+                  </div>
+                  
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-1">
+                      <span className="text-[8px] font-black uppercase text-slate-500 font-mono tracking-wider">EasyFind0 Soundbox</span>
+                      <Sparkles className="w-2.5 h-2.5 text-yellow-400 animate-spin" />
+                    </div>
+                    <p className="text-xs font-black text-white mt-0.5">
+                      🔊 ₹{orderTotal.toLocaleString('en-IN')} Received!
+                    </p>
+                    <p className="text-[9px] text-teal-400/80 font-bold font-mono truncate mt-0.5">
+                      Ref: UPI_TXN_CAPTURE_{Math.floor(100000 + Math.random() * 900000)}
+                    </p>
+                  </div>
+                </motion.div>
+
+                {/* Interactive Scratch-to-Reveal Coupon (Like Google Pay/PhonePe Rewards) */}
+                <motion.div
+                  initial={{ y: 20, opacity: 0 }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ delay: 0.2 }}
+                  className="bg-slate-900 border border-slate-800 rounded-3xl p-4 text-center relative overflow-hidden shadow-2xl"
+                >
+                  <div className="flex items-center justify-center gap-1.5 mb-2.5">
+                    <Gift className="w-3.5 h-3.5 text-teal-400" />
+                    <span className="text-[9px] font-black tracking-widest text-teal-400 uppercase font-mono">INSIDER REWARDS</span>
+                  </div>
+
+                  <AnimatePresence mode="wait">
+                    {!isScratched ? (
+                      <motion.div
+                        key="scratch-layer"
+                        whileHover={{ scale: 1.02 }}
+                        onHoverStart={() => setScratchHovered(true)}
+                        onHoverEnd={() => setScratchHovered(false)}
+                        onClick={() => {
+                          setIsScratched(true);
+                          // Trigger scratch card confetti burst
+                          confetti({
+                            particleCount: 80,
+                            spread: 60,
+                            origin: { y: 0.7 },
+                            colors: ['#fbbf24', '#f59e0b', '#10b981']
+                          });
+                        }}
+                        className="bg-gradient-to-br from-amber-400 via-amber-300 to-yellow-500 hover:from-amber-350 hover:to-yellow-450 text-slate-950 py-7 px-4 rounded-2xl shadow-lg cursor-pointer relative overflow-hidden flex flex-col items-center justify-center group border border-amber-300/40"
+                      >
+                        {/* Shimmer effect */}
+                        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/35 to-transparent -translate-x-full animate-[shimmer_2s_infinite]" />
+                        
+                        <Sparkles className="w-7 h-7 text-white drop-shadow animate-bounce mb-1.5 group-hover:scale-110 transition-transform" />
+                        <span className="text-xs font-black uppercase tracking-wider text-slate-950 font-sans">TAP TO SCRATCH CARD</span>
+                        <p className="text-[8px] text-amber-950 font-bold tracking-wide mt-1 uppercase opacity-80">
+                          {scratchHovered ? "👉 Reveal Surprise Now!" : "Claim Your Guaranteed Cashback / Coupon"}
+                        </p>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="revealed-layer"
+                        initial={{ scale: 0.9, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        className="bg-slate-950 border border-slate-900 rounded-2xl p-4 flex flex-col items-center border-dashed border-teal-500/30"
+                      >
+                        <div className="w-10 h-10 rounded-full bg-teal-500/10 border border-teal-500/20 flex items-center justify-center text-teal-400 mb-2">
+                          <Check className="w-5 h-5" />
+                        </div>
+                        <span className="text-[9px] font-black tracking-widest text-slate-500 uppercase font-mono">COUPON REVEALED</span>
+                        <h4 className="text-xs font-black text-white uppercase mt-1">Flat 15% VIP Cashback</h4>
+                        <p className="text-[9px] text-slate-400 mt-1">Apply this code on your next premium purchase:</p>
+                        
+                        <div className="mt-3 bg-slate-900 border border-slate-800 rounded-xl py-2 px-4 flex items-center gap-2 select-all hover:bg-slate-850 transition-colors">
+                          <span className="text-sm font-black font-mono tracking-wider text-teal-400">LUXEMEMBER15</span>
+                        </div>
+                        <span className="text-[7px] text-slate-500 font-bold uppercase tracking-wider font-mono mt-2">100% UNLOCKED • THANK YOU</span>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </motion.div>
+              </div>
+            )}
+
+            {/* 2. COD SUCCESS ANIMATIONS (Cash on Delivery Delivery Journey) */}
+            {paymentMethod === 'cod' && (
+              <div className="w-full space-y-4">
+                
+                {/* Animated shipping truck road trip track */}
+                <div className="bg-slate-900 border border-slate-900 rounded-2xl p-3.5 relative overflow-hidden flex flex-col gap-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[8px] font-black tracking-widest text-amber-500 font-mono uppercase flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" /> COD Transit Track
+                    </span>
+                    <span className="text-[8px] text-slate-500 font-mono">VIBRATIONAL LOADS</span>
+                  </div>
+
+                  <div className="relative h-12 w-full bg-slate-950 rounded-xl overflow-hidden border border-slate-950 flex items-center">
+                    {/* Simulated white road dividing lines */}
+                    <div className="absolute inset-x-0 h-0.5 border-dashed border-t border-slate-800 flex items-center justify-between px-4 opacity-40 select-none">
+                      <span className="w-4 h-0.5 bg-slate-500" />
+                      <span className="w-4 h-0.5 bg-slate-500" />
+                      <span className="w-4 h-0.5 bg-slate-500" />
+                      <span className="w-4 h-0.5 bg-slate-500" />
+                    </div>
+
+                    {/* Rolling truck */}
+                    <motion.div
+                      animate={{ x: [-50, 320] }}
+                      transition={{ duration: 7, repeat: Infinity, ease: 'linear' }}
+                      className="absolute left-0 text-amber-500 flex items-center gap-1.5"
+                    >
+                      <Truck className="w-6 h-6 animate-bounce" />
+                      <span className="text-[7px] font-black tracking-widest font-mono uppercase bg-amber-500 text-slate-950 px-1 py-0.5 rounded-sm shadow-sm leading-none">
+                        COD EXPRESS
+                      </span>
+                    </motion.div>
+                  </div>
+                </div>
+
+                {/* Explicit COD Timeline Warning */}
+                <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-3.5 text-left space-y-2">
+                  <div className="flex items-center gap-2 text-amber-400">
+                    <CalendarDays className="w-4 h-4 shrink-0" />
+                    <span className="text-[10px] font-black uppercase tracking-wider">Scheduled COD Logistics Notice</span>
+                  </div>
+                  <div className="space-y-1 text-[9.5px] leading-relaxed text-slate-350">
+                    <p className="font-extrabold text-amber-400/90 italic border-l-2 border-amber-500 pl-2">
+                      "it ll take more than 20days and 120 rupees extra for cash on delevery"
+                    </p>
+                    <p className="text-[9px] text-slate-550 leading-normal pt-1.5">
+                      Due to mandatory remote phone verification and surcharged cargo freight dispatching, your delivery is scheduled for <strong className="text-white">20+ calendar days</strong>. 
+                      The extra <strong className="text-white">₹120 Cash Handling Surcharge</strong> is safely bundled in the summary total below.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Default Credit Card or Bank Transfer Success view */}
+            {paymentMethod !== 'cod' && paymentMethod !== 'phonepe' && paymentMethod !== 'gpay' && paymentMethod !== 'paytm' && paymentMethod !== 'amazonpay' && paymentMethod !== 'bhim' && (
+              <div className="w-full bg-slate-900 border border-slate-900 rounded-2xl p-4 text-center">
+                <ThumbsUp className="w-8 h-8 text-teal-400 mx-auto animate-bounce mb-2" />
+                <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest font-mono">CONCIERGE CARD TRANSFER</span>
+                <p className="text-[10px] text-slate-300 mt-1 leading-normal">
+                  Your direct payment cleared secure gateway validation seamlessly. Packing lists compiled for immediate priority dispatch.
+                </p>
+              </div>
+            )}
+
+            {/* Standard Order Receipts Spec Sheet */}
+            <div className="w-full bg-slate-900/40 border border-slate-900 rounded-2xl p-4 text-left font-mono text-[9px] space-y-1.5 relative overflow-hidden">
+              <div className="absolute bottom-0 right-0 w-20 h-20 bg-teal-500/5 rounded-full blur-xl pointer-events-none" />
+              <div className="flex justify-between items-center py-0.5 border-b border-slate-900/60">
+                <span className="text-slate-500 font-bold uppercase">Transaction ID:</span>
+                <span className="font-black text-slate-200 uppercase">{confirmedOrderId || `ORD-${Math.floor(100000 + Math.random() * 900000)}`}</span>
+              </div>
+              <div className="flex justify-between items-center py-0.5 border-b border-slate-900/60">
+                <span className="text-slate-500 font-bold uppercase">Payment Mode:</span>
+                <span className="font-black text-teal-400 uppercase">{paymentMethod === 'cod' ? 'Cash on Delivery (+₹120)' : paymentMethod.toUpperCase()}</span>
+              </div>
+              <div className="flex justify-between items-center py-0.5 border-b border-slate-900/60">
+                <span className="text-slate-500 font-bold uppercase">Secured Total Paid:</span>
+                <span className="font-black text-slate-200">₹{orderTotal.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="flex justify-between items-center py-0.5">
+                <span className="text-slate-500 font-bold uppercase">Audit Authority:</span>
+                <span className="font-semibold text-slate-400">SSL_256_PCI_DSS_CAPTURED</span>
+              </div>
+            </div>
+          </div>
+
+          {/* C. CTA Footer return controls */}
+          <div className="pt-4 pb-2 text-center shrink-0">
+            <button
+              onClick={() => onCancel(confirmedOrderId)} // Returns to main page, focusing profile -> orders screen for auto tracking
+              className="w-full py-4 bg-teal-500 hover:bg-teal-600 text-slate-950 font-black rounded-2xl text-[10px] uppercase tracking-widest transition-all active:scale-[0.98] shadow-lg shadow-teal-500/10 cursor-pointer flex items-center justify-center gap-2 font-sans"
+            >
+              <span>TRACK MY DELIVERIES & ORDERS</span>
+              <ArrowRight className="w-4 h-4 text-slate-950" />
+            </button>
+            <p className="text-[8px] text-slate-600 font-mono tracking-wider mt-3 uppercase">
+              LUXECART CONCIERGE • SECURELY BOUND & ENCRYPTED
+            </p>
+          </div>
         </div>
       )}
     </div>

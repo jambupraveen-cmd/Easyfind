@@ -24,7 +24,8 @@ export const PRODUCTS: Product[] = [
     },
     colors: ['Obsidian Black', 'Pristine White', 'Space Gray'],
     inStock: true,
-    featured: true
+    featured: true,
+    stock: 12
   },
   {
     id: 'prod-2',
@@ -48,7 +49,8 @@ export const PRODUCTS: Product[] = [
     sizes: ['42mm', '46mm'],
     colors: ['Titanium Orange', 'Stealth Black', 'Alpine Green'],
     inStock: true,
-    featured: true
+    featured: true,
+    stock: 8
   },
   {
     id: 'prod-3',
@@ -71,7 +73,8 @@ export const PRODUCTS: Product[] = [
     },
     colors: ['Walnut/Sand', 'Industrial Gray'],
     inStock: true,
-    featured: false
+    featured: false,
+    stock: 3
   },
   {
     id: 'prod-4',
@@ -94,7 +97,8 @@ export const PRODUCTS: Product[] = [
     },
     colors: ['Cognac Brown', 'Matte Black', 'Olive Drab'],
     inStock: true,
-    featured: false
+    featured: false,
+    stock: 15
   },
   {
     id: 'prod-5',
@@ -117,7 +121,8 @@ export const PRODUCTS: Product[] = [
     },
     colors: ['Satin Silver', 'Carbon Space'],
     inStock: true,
-    featured: false
+    featured: false,
+    stock: 4
   },
   {
     id: 'prod-6',
@@ -161,7 +166,8 @@ export const PRODUCTS: Product[] = [
     },
     colors: ['Creamy Oat', 'Sage Green', 'Dusty Rose'],
     inStock: true,
-    featured: true
+    featured: true,
+    stock: 2
   },
   {
     id: 'prod-8',
@@ -248,7 +254,8 @@ export const PRODUCTS: Product[] = [
     },
     colors: ['Forged Carbon', 'Gold Weave'],
     inStock: true,
-    featured: false
+    featured: false,
+    stock: 1
   },
   {
     id: 'prod-12',
@@ -313,7 +320,8 @@ export const PRODUCTS: Product[] = [
     },
     colors: ['Matte Black', 'Metallic Silver'],
     inStock: true,
-    featured: false
+    featured: false,
+    stock: 3
   },
   {
     id: 'prod-15',
@@ -333,7 +341,8 @@ export const PRODUCTS: Product[] = [
     },
     colors: ['Black'],
     inStock: true,
-    featured: true
+    featured: true,
+    stock: 1
   }
 ];
 

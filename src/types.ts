@@ -12,6 +12,7 @@ export interface Product {
   colors?: string[];
   inStock: boolean;
   featured?: boolean;
+  stock?: number;
 }
 
 export interface CartItem {
@@ -97,4 +98,17 @@ export interface ProductReview {
   comment: string;
   createdAt: string;
 }
+
+export interface Advertisement {
+  id: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  image: string;
+  color: string;
+  badge: string;
+  code?: string;
+  discount?: string;
+}
+
 

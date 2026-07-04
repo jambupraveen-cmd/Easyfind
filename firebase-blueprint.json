@@ -119,6 +119,62 @@
         }
       },
       "required": ["productId", "userId", "userDisplayName", "rating", "comment", "createdAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Product catalog entry",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique ID of the product"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of the product"
+        },
+        "price": {
+          "type": "number",
+          "description": "Price in Paise (e.g. 29900)"
+        },
+        "description": {
+          "type": "string",
+          "description": "COMPREHENSIVE description of the product"
+        },
+        "category": {
+          "type": "string",
+          "description": "Category name"
+        },
+        "images": {
+          "type": "array",
+          "description": "URLs of product images"
+        },
+        "specs": {
+          "type": "object",
+          "description": "Key/Value metadata for technical specs"
+        },
+        "colors": {
+          "type": "array",
+          "description": "Available colors"
+        },
+        "sizes": {
+          "type": "array",
+          "description": "Available sizes"
+        },
+        "rating": {
+          "type": "number",
+          "description": "Average rating"
+        },
+        "reviewCount": {
+          "type": "number",
+          "description": "Number of reviews submitted"
+        },
+        "inStock": {
+          "type": "boolean",
+          "description": "Availability status"
+        }
+      },
+      "required": ["id", "name", "price", "category", "images", "inStock"]
     }
   },
   "firestore": {
@@ -133,6 +189,10 @@
     "reviews/{reviewId}": {
       "schema": "ProductReview",
       "description": "Ratings and reviews of products"
+    },
+    "products/{productId}": {
+      "schema": "Product",
+      "description": "Products listed in the catalog"
     }
   }
 }

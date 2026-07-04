@@ -29,7 +29,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-cyan-400',
     borderColor: 'border-cyan-500/20',
     bgColor: 'bg-cyan-500/5',
-    image: 'https://images.unsplash.com/photo-1472851294608-062f824d29cc?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&q=80&w=400',
   },
   'Electronics': {
     icon: Cpu,
@@ -38,7 +38,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-purple-400',
     borderColor: 'border-purple-500/20',
     bgColor: 'bg-purple-500/5',
-    image: 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1601524909162-be87252be298?auto=format&fit=crop&q=80&w=400',
   },
   'Tech Gadgets': {
     icon: Smartphone,
@@ -47,7 +47,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-blue-400',
     borderColor: 'border-blue-500/20',
     bgColor: 'bg-blue-500/5',
-    image: 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1508685096489-7aacd43bd3b1?auto=format&fit=crop&q=80&w=400',
   },
   'Bags': {
     icon: Briefcase,
@@ -56,7 +56,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-amber-400',
     borderColor: 'border-amber-500/20',
     bgColor: 'bg-amber-500/5',
-    image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1622560480605-d83c853bc5c3?auto=format&fit=crop&q=80&w=400',
   },
   'Home & Office': {
     icon: Laptop,
@@ -65,7 +65,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-emerald-400',
     borderColor: 'border-emerald-500/20',
     bgColor: 'bg-emerald-500/5',
-    image: 'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&q=80&w=400',
   },
   'Kids Wear': {
     icon: Baby,
@@ -74,7 +74,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-pink-400',
     borderColor: 'border-pink-500/20',
     bgColor: 'bg-pink-500/5',
-    image: 'https://images.unsplash.com/photo-1519700148945-15c4d736b37a?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1515488042361-404e9250afef?auto=format&fit=crop&q=80&w=400',
   },
   'Home Needs': {
     icon: Home,
@@ -83,7 +83,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-sky-400',
     borderColor: 'border-sky-500/20',
     bgColor: 'bg-sky-500/5',
-    image: 'https://images.unsplash.com/photo-1513694203232-719a280e022f?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&q=80&w=400',
   },
   'Men Fashion': {
     icon: Shirt,
@@ -92,7 +92,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-indigo-400',
     borderColor: 'border-indigo-500/20',
     bgColor: 'bg-indigo-500/5',
-    image: 'https://images.unsplash.com/photo-1490367532201-b9bc1dc483f6?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1617137968427-85924c800a22?auto=format&fit=crop&q=80&w=400',
   },
   'Women Fashion': {
     icon: Gem,
@@ -101,7 +101,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-fuchsia-400',
     borderColor: 'border-fuchsia-500/20',
     bgColor: 'bg-fuchsia-500/5',
-    image: 'https://images.unsplash.com/photo-1485968579580-b6d095142e6e?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?auto=format&fit=crop&q=80&w=400',
   },
   'Accessories': {
     icon: Glasses,
@@ -110,7 +110,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-amber-400',
     borderColor: 'border-amber-500/20',
     bgColor: 'bg-amber-500/5',
-    image: 'https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1509319117193-57bab727e09d?auto=format&fit=crop&q=80&w=400',
   },
   'Makeup': {
     icon: Palette,
@@ -119,7 +119,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-rose-400',
     borderColor: 'border-rose-500/20',
     bgColor: 'bg-rose-500/5',
-    image: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&q=80&w=400',
   },
   'Skin Care': {
     icon: Droplet,
@@ -128,7 +128,7 @@ const categoryMetadata: Record<string, {
     textColor: 'text-teal-400',
     borderColor: 'border-teal-500/20',
     bgColor: 'bg-teal-500/5',
-    image: 'https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&q=80&w=400',
+    image: 'https://images.unsplash.com/photo-1608248597279-f99d160bfcbc?auto=format&fit=crop&q=80&w=400',
   },
 };
 
@@ -173,23 +173,10 @@ export default function CategoriesView({
               <div 
                 key={cat} 
                 onClick={() => onSelectCategory(cat)}
-                className={`bg-slate-900/40 border ${meta.borderColor} rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer relative overflow-hidden transition-all duration-300 hover:border-slate-700/80 hover:-translate-y-0.5 active:scale-95 group shadow-sm hover:shadow-md h-[155px]`}
+                className={`bg-slate-950 border ${meta.borderColor} rounded-2xl p-3.5 flex flex-col justify-between cursor-pointer relative overflow-hidden transition-all duration-300 hover:border-slate-700/80 hover:-translate-y-0.5 active:scale-95 group shadow-sm hover:shadow-md h-[155px]`}
               >
-                {/* Background Category Image with Elegant Overlay */}
-                {meta.image && (
-                  <div className="absolute inset-0 z-0 overflow-hidden">
-                    <img 
-                      src={meta.image} 
-                      alt={cat} 
-                      className="w-full h-full object-cover opacity-20 mix-blend-luminosity group-hover:opacity-35 group-hover:scale-110 transition-all duration-700 ease-out"
-                      referrerPolicy="no-referrer"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-slate-950/40" />
-                  </div>
-                )}
-
                 {/* Visual Ambient Color Gradient */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${meta.gradient} opacity-20 group-hover:opacity-30 transition-all duration-300`} />
+                <div className={`absolute inset-0 bg-gradient-to-br ${meta.gradient} opacity-25 group-hover:opacity-35 transition-all duration-300 pointer-events-none`} />
                 
                 <div className="relative z-10 flex flex-col gap-2.5 h-full">
                   {/* Card Header (Icon & Badge) */}

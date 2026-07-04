@@ -1,6 +1,6 @@
 {
-  "name": "Remix: Mobile E-Commerce App",
-  "description": "A mobile-first e-commerce application for iOS and Android, featuring user account management, a secure mock payment gateway, order tracking, and a rich product catalog.",
+  "name": "EasyFind0",
+  "description": "EasyFind0 - A mobile-first product finder and catalog application featuring intuitive search, recent queries, product reviews, and personal wishlists.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

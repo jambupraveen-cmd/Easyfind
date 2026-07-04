@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Store, Heart, ShoppingBag, User as UserIcon, Search, 
   Sparkles, ShieldCheck, ArrowRight, CircleDot, ChevronRight, Check,
-  LayoutGrid, History, Megaphone
+  LayoutGrid, History, Megaphone, Truck, RotateCcw, Headphones, 
+  Send, Zap, ChevronDown, Mail
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -16,11 +17,12 @@ import Profile from './components/Profile';
 import CategoriesView from './components/CategoriesView';
 
 import { PRODUCTS, CATEGORIES } from './data/products';
-import { Product, CartItem, Address, SavedCard, Order, OrderStatus } from './types';
+import { Product, CartItem, Address, SavedCard, Order, OrderStatus, Advertisement } from './types';
 import { 
   subscribeToAuth, getWishlist, toggleWishlist, getUserProfile, 
   updateUserProfile, createOrder, getUserOrders, getAllProductReviews, isFirebaseAvailable,
-  updateOrderStatus, broadcastPromotion, getCustomProducts, addCustomProduct
+  updateOrderStatus, broadcastPromotion, getCustomProducts, addCustomProduct,
+  getCustomAdvertisements, addCustomAdvertisement
 } from './lib/firebase';
 
 const PROMO_SLIDES = [
@@ -70,17 +72,22 @@ export default function App() {
   const [userOrders, setUserOrders] = useState<Order[]>([]);
   const [productsList, setProductsList] = useState<Product[]>(PRODUCTS);
   const [reviewsList, setReviewsList] = useState<any[]>([]);
+  const [customAdvertisements, setCustomAdvertisements] = useState<Advertisement[]>([]);
   
   // Carousel Slide State
   const [currentSlide, setCurrentSlide] = useState(0);
+  
+  const allPromoSlides = [...PROMO_SLIDES, ...customAdvertisements];
+  const activeSlide = allPromoSlides[currentSlide] || allPromoSlides[0];
 
   // Auto-play interval for slides
   useEffect(() => {
+    if (allPromoSlides.length === 0) return;
     const slideInterval = setInterval(() => {
-      setCurrentSlide((prev) => (prev + 1) % PROMO_SLIDES.length);
+      setCurrentSlide((prev) => (prev + 1) % allPromoSlides.length);
     }, 6000);
     return () => clearInterval(slideInterval);
-  }, []);
+  }, [allPromoSlides.length]);
   
   // Cart & Wishlist state
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -89,8 +96,56 @@ export default function App() {
   // Browsing filters
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
+  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('easyfind0_recent_searches');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [isSearchFocusedDesktop, setIsSearchFocusedDesktop] = useState(false);
+  const [isSearchFocusedMobile, setIsSearchFocusedMobile] = useState(false);
+
+  const saveRecentSearch = (query: string) => {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    setRecentSearches((prev) => {
+      const filtered = prev.filter((q) => q.toLowerCase() !== trimmed.toLowerCase());
+      const updated = [trimmed, ...filtered].slice(0, 5); // Limit to 5 most recent
+      try {
+        localStorage.setItem('easyfind0_recent_searches', JSON.stringify(updated));
+      } catch (e) {
+        console.error(e);
+      }
+      return updated;
+    });
+  };
+
+  const removeRecentSearch = (queryToRemove: string) => {
+    setRecentSearches((prev) => {
+      const updated = prev.filter((q) => q !== queryToRemove);
+      try {
+        localStorage.setItem('easyfind0_recent_searches', JSON.stringify(updated));
+      } catch (e) {
+        console.error(e);
+      }
+      return updated;
+    });
+  };
+
+  const clearAllRecentSearches = () => {
+    setRecentSearches([]);
+    try {
+      localStorage.removeItem('easyfind0_recent_searches');
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const [selectedPriceRange, setSelectedPriceRange] = useState<string>('All');
   const [customMaxPrice, setCustomMaxPrice] = useState<number>(30000);
+  const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc'>('featured');
   
   // Overlay detailed views
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -98,7 +153,7 @@ export default function App() {
   // Recently Viewed state
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem('luxecart_recently_viewed');
+      const saved = localStorage.getItem('easyfind0_recently_viewed');
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -112,7 +167,7 @@ export default function App() {
         const filtered = prev.filter((id) => id !== product.id);
         const updated = [product.id, ...filtered].slice(0, 5);
         try {
-          localStorage.setItem('luxecart_recently_viewed', JSON.stringify(updated));
+          localStorage.setItem('easyfind0_recently_viewed', JSON.stringify(updated));
         } catch (e) {
           console.error(e);
         }
@@ -126,6 +181,68 @@ export default function App() {
   const [checkoutPromoCode, setCheckoutPromoCode] = useState('');
   const [pendingCheckout, setPendingCheckout] = useState(false);
   const [profileInitialOrder, setProfileInitialOrder] = useState<string | null>(null);
+
+  // Professional Storefront states
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [newsletterSubscribed, setNewsletterSubscribed] = useState(false);
+  const [liveNotification, setLiveNotification] = useState<{
+    message: string;
+    productName: string;
+    location: string;
+    time: string;
+    image: string;
+  } | null>(null);
+
+  // Live Purchase Notification Simulation
+  useEffect(() => {
+    const locations = [
+      'Mumbai', 'Delhi', 'Bangalore', 'Hyderabad', 'Chennai', 
+      'Kolkata', 'Pune', 'Ahmedabad', 'Gurugram', 'Noida'
+    ];
+    const buyers = [
+      'Rahul S.', 'Anjali K.', 'Priya M.', 'Aditya G.', 'Vikram R.', 
+      'Sneha D.', 'Rohan P.', 'Aisha T.', 'Karan J.', 'Divya N.'
+    ];
+    const actions = [
+      'just purchased', 'just added to bag', 'is viewing'
+    ];
+
+    const triggerNotification = () => {
+      if (!productsList || productsList.length === 0) return;
+      
+      const randomProd = productsList[Math.floor(Math.random() * productsList.length)];
+      const randomLoc = locations[Math.floor(Math.random() * locations.length)];
+      const randomBuyer = buyers[Math.floor(Math.random() * buyers.length)];
+      const randomAction = actions[Math.floor(Math.random() * actions.length)];
+      
+      setLiveNotification({
+        message: `${randomBuyer} from ${randomLoc} ${randomAction}`,
+        productName: randomProd.name,
+        location: randomLoc,
+        time: 'Just now',
+        image: randomProd.images[0]
+      });
+
+      // Hide after 4.5 seconds
+      setTimeout(() => {
+        setLiveNotification(null);
+      }, 4500);
+    };
+
+    // First trigger after 4 seconds
+    const initialTimer = setTimeout(triggerNotification, 4000);
+
+    // Then trigger every 20 seconds
+    const interval = setInterval(() => {
+      triggerNotification();
+    }, 20000);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [productsList]);
   
   
   // Unread status change order IDs for in-app notification badge
@@ -199,11 +316,13 @@ export default function App() {
 
   const loadAndMergeRatings = async () => {
     try {
-      const [allReviews, customProducts] = await Promise.all([
+      const [allReviews, customProducts, customAds] = await Promise.all([
         getAllProductReviews(),
-        getCustomProducts()
+        getCustomProducts(),
+        getCustomAdvertisements()
       ]);
       setReviewsList(allReviews);
+      setCustomAdvertisements(customAds || []);
 
       const reviewsByProduct: { [key: string]: any[] } = {};
       allReviews.forEach((r: any) => {
@@ -214,7 +333,16 @@ export default function App() {
       });
 
       // Combine standard static products with custom products added by the user
-      const combinedBaseProducts = [...customProducts, ...PRODUCTS];
+      // Deduplicate by product ID to prevent React duplicate key errors
+      const seenProductIds = new Set<string>();
+      const combinedBaseProducts: Product[] = [];
+      
+      [...customProducts, ...PRODUCTS].forEach((p) => {
+        if (p && p.id && !seenProductIds.has(p.id)) {
+          seenProductIds.add(p.id);
+          combinedBaseProducts.push(p);
+        }
+      });
 
       const updatedProducts = combinedBaseProducts.map((p) => {
         const prodReviews = reviewsByProduct[p.id] || [];
@@ -246,8 +374,9 @@ export default function App() {
       setCurrentUser(user);
       if (user) {
         // Load wishlist
-        const wl = getWishlist(user.uid);
-        setWishlist(wl);
+        getWishlist(user.uid).then((wl) => {
+          setWishlist(wl);
+        });
         // Load profile
         getUserProfile(user.uid).then((prof) => {
           if (prof) setUserProfileData(prof);
@@ -278,6 +407,23 @@ export default function App() {
       console.error(e);
     }
   }, []);
+
+  // Deep-linking effect for shared links
+  useEffect(() => {
+    if (productsList && productsList.length > 0) {
+      const urlParams = new URLSearchParams(window.location.search);
+      const prodId = urlParams.get('productId') || urlParams.get('product');
+      if (prodId) {
+        const found = productsList.find((p) => p.id === prodId);
+        if (found) {
+          handleSelectProduct(found);
+          // Clean up URL parameters to keep the address bar clean
+          const newUrl = window.location.pathname + window.location.hash;
+          window.history.replaceState(null, '', newUrl);
+        }
+      }
+    }
+  }, [productsList]);
 
   // Handle redirect to secure checkout after successful user authentication
   useEffect(() => {
@@ -348,7 +494,7 @@ export default function App() {
     }
   };
 
-  const [broadcastingPromoId, setBroadcastingPromoId] = useState<number | null>(null);
+  const [broadcastingPromoId, setBroadcastingPromoId] = useState<number | string | null>(null);
 
   const handleReleasePromotion = async (promo: any) => {
     setBroadcastingPromoId(promo.id);
@@ -486,15 +632,19 @@ export default function App() {
   };
 
   // Wishlist operations
-  const handleToggleWishlist = (productId: string) => {
+  const handleToggleWishlist = async (productId: string) => {
     if (!currentUser) {
       setActiveTab('profile');
       showToast('Please sign in to save items');
       return;
     }
-    const updated = toggleWishlist(currentUser.uid, productId);
-    setWishlist(updated);
-    showToast(updated.includes(productId) ? 'Added to wishlist' : 'Removed from wishlist');
+    try {
+      const updated = await toggleWishlist(currentUser.uid, productId);
+      setWishlist(updated);
+      showToast(updated.includes(productId) ? 'Added to wishlist' : 'Removed from wishlist');
+    } catch (e) {
+      console.error('Failed to toggle wishlist', e);
+    }
   };
 
   // Profile saves for addresses / cards
@@ -626,6 +776,16 @@ export default function App() {
     return matchesCategory && matchesSearch && matchesPrice && matchesSlider;
   });
 
+  const sortedProducts = [...filteredProducts].sort((a, b) => {
+    if (sortBy === 'price-asc') {
+      return a.price - b.price;
+    }
+    if (sortBy === 'price-desc') {
+      return b.price - a.price;
+    }
+    return 0; // maintain default featured/chronological order
+  });
+
   const cartBadgeCount = cart.reduce((sum, item) => sum + item.quantity, 0);
 
   return (
@@ -642,6 +802,29 @@ export default function App() {
               className="absolute top-4 left-4 right-4 z-50 bg-slate-900 border border-teal-500/35 text-teal-300 font-bold text-[11px] px-4 py-2.5 rounded-xl flex items-center gap-2 justify-center shadow-lg"
             >
               <Check className="w-3.5 h-3.5" /> {toastMessage}
+            </motion.div>
+          )}
+
+          {liveNotification && (
+            <motion.div
+              initial={{ opacity: 0, x: -20, y: 30 }}
+              animate={{ opacity: 1, x: 0, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 10 }}
+              className="absolute bottom-20 left-4 right-4 z-40 bg-slate-950/95 border border-slate-900 shadow-2xl p-3 rounded-2xl flex items-center gap-3 select-none pointer-events-none backdrop-blur-md"
+            >
+              <div className="w-10 h-10 rounded-xl overflow-hidden bg-slate-900 shrink-0 border border-slate-900">
+                <img src={liveNotification.image} alt="" className="w-full h-full object-cover" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[9px] font-black uppercase text-teal-400 font-mono tracking-wider flex items-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse inline-block" /> Live activity
+                  </span>
+                  <span className="text-[8px] text-slate-500 font-mono">1s ago</span>
+                </div>
+                <p className="text-[10px] text-slate-350 font-bold leading-tight mt-0.5">{liveNotification.message}</p>
+                <p className="text-[9px] text-slate-500 font-medium truncate mt-0.5">{liveNotification.productName}</p>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
@@ -678,6 +861,7 @@ export default function App() {
             currentUser={currentUser}
             hasPurchased={userOrders.some((order) => order.items.some((it) => it.productId === selectedProduct.id))}
             onReviewSubmitted={loadAndMergeRatings}
+            allProducts={productsList}
           />
         ) : (
           /* STANDARD TAB NAVIGATION CONTAINER */
@@ -692,19 +876,82 @@ export default function App() {
                 {/* Brand Logo */}
                 <div className="flex items-center gap-2 cursor-pointer" onClick={() => setActiveTab('store')}>
                   <Sparkles className="w-5 h-5 text-teal-400 animate-pulse" />
-                  <h1 className="text-lg font-black tracking-widest text-white uppercase font-sans">LuxeCart</h1>
+                  <h1 className="text-lg font-black tracking-widest text-white uppercase font-sans">EasyFind0</h1>
                 </div>
 
                 {/* Search Bar integrated */}
-                <div className="relative w-72">
+                <div className="relative w-72" id="desktop-search-container">
                   <input
                     type="text"
                     placeholder="Search premium smart gear..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-slate-900 border border-slate-800/75 rounded-xl py-2 pl-3.5 pr-9 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-all font-sans"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        saveRecentSearch(searchQuery);
+                        (e.target as HTMLInputElement).blur();
+                      }
+                    }}
+                    onFocus={() => setIsSearchFocusedDesktop(true)}
+                    onBlur={() => {
+                      // Slight delay so list onMouseDown can fire before container blurs and unmounts
+                      setTimeout(() => setIsSearchFocusedDesktop(false), 200);
+                    }}
+                    className="w-full bg-white border border-slate-200 rounded-xl py-2 pl-3.5 pr-9 text-xs text-slate-950 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 transition-all font-sans shadow-sm"
                   />
-                  <Search className="w-3.5 h-3.5 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2" />
+                  <Search 
+                    onClick={() => saveRecentSearch(searchQuery)}
+                    className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 hover:text-teal-600 cursor-pointer transition-all" 
+                  />
+
+                  {/* Recent Searches Dropdown overlay */}
+                  {isSearchFocusedDesktop && recentSearches.length > 0 && (
+                    <div className="absolute top-full left-0 right-0 mt-1.5 bg-slate-950 border border-slate-800/80 rounded-xl shadow-2xl p-2.5 z-50 overflow-hidden">
+                      <div className="flex items-center justify-between border-b border-slate-900 pb-2 mb-2">
+                        <span className="text-[9px] font-black uppercase text-slate-500 font-sans tracking-widest flex items-center gap-1">
+                          <History className="w-3 h-3 text-teal-400" /> Recent Searches
+                        </span>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            clearAllRecentSearches();
+                          }}
+                          className="text-[9px] font-bold text-slate-400 hover:text-rose-400 cursor-pointer"
+                        >
+                          Clear All
+                        </button>
+                      </div>
+                      <div className="space-y-0.5 max-h-48 overflow-y-auto">
+                        {recentSearches.map((term, idx) => (
+                          <div
+                            key={idx}
+                            onMouseDown={() => {
+                              setSearchQuery(term);
+                              saveRecentSearch(term);
+                            }}
+                            className="flex items-center justify-between px-2 py-1.5 rounded-lg hover:bg-slate-900/60 cursor-pointer group/item"
+                          >
+                            <span className="text-[11px] text-slate-300 group-hover/item:text-teal-400 transition-colors font-sans truncate pr-2">
+                              {term}
+                            </span>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.stopPropagation();
+                                e.preventDefault();
+                                removeRecentSearch(term);
+                              }}
+                              className="text-slate-500 hover:text-rose-400 p-0.5 rounded cursor-pointer opacity-0 group-hover/item:opacity-100 transition-opacity"
+                            >
+                              <span className="text-[10px] font-bold">×</span>
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -743,11 +990,9 @@ export default function App() {
                     activeTab === 'cart' ? 'bg-teal-500 text-slate-950 font-black shadow-lg shadow-teal-500/10' : 'text-slate-400 hover:text-white border border-transparent'
                   }`}
                 >
-                  <ShoppingBag className="w-3.5 h-3.5" /> Bag
+                  <ShoppingBag className="w-3.5 h-3.5" /> Cart
                   {cartBadgeCount > 0 && (
-                    <span className={`font-black text-[9px] px-1.5 py-0.5 rounded-full font-mono min-w-[16px] text-center ${
-                      activeTab === 'cart' ? 'bg-slate-950 text-teal-400' : 'bg-teal-500 text-slate-950'
-                    }`}>
+                    <span className="bg-rose-500 text-white font-black text-[8px] px-1.5 py-0.5 rounded-full font-mono animate-pulse">
                       {cartBadgeCount}
                     </span>
                   )}
@@ -788,7 +1033,7 @@ export default function App() {
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1.5">
                       <Sparkles className="w-5 h-5 text-teal-400" />
-                      <h1 className="text-base font-black tracking-wider text-white">LuxeCart</h1>
+                      <h1 className="text-base font-black tracking-wider text-white">EasyFind0</h1>
                     </div>
                     <span className="text-[9px] font-bold font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5" /> SECURED
@@ -796,15 +1041,78 @@ export default function App() {
                   </div>
 
                   {/* Search bar */}
-                  <div className="relative">
+                  <div className="relative" id="mobile-search-container">
                     <input
                       type="text"
                       placeholder="Search premium smart gear..."
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-800/80 rounded-xl py-2.5 pl-3 pr-10 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          saveRecentSearch(searchQuery);
+                          (e.target as HTMLInputElement).blur();
+                        }
+                      }}
+                      onFocus={() => setIsSearchFocusedMobile(true)}
+                      onBlur={() => {
+                        // Slight delay so list items' onMouseDown can fire before container blurs and unmounts
+                        setTimeout(() => setIsSearchFocusedMobile(false), 200);
+                      }}
+                      className="w-full bg-white border border-slate-200 rounded-xl py-2.5 pl-3 pr-10 text-xs text-slate-950 placeholder-slate-400 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 font-sans shadow-sm"
                     />
-                    <Search className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2" />
+                    <Search 
+                      onClick={() => saveRecentSearch(searchQuery)}
+                      className="w-4 h-4 text-slate-400 absolute right-3.5 top-1/2 -translate-y-1/2 hover:text-teal-600 cursor-pointer transition-all" 
+                    />
+
+                    {/* Recent Searches Dropdown overlay */}
+                    {isSearchFocusedMobile && recentSearches.length > 0 && (
+                      <div className="absolute top-full left-0 right-0 mt-1.5 bg-slate-950 border border-slate-800/80 rounded-xl shadow-2xl p-3 z-50 overflow-hidden">
+                        <div className="flex items-center justify-between border-b border-slate-900 pb-2 mb-2">
+                          <span className="text-[9px] font-black uppercase text-slate-500 font-sans tracking-widest flex items-center gap-1">
+                            <History className="w-3 h-3 text-teal-400" /> Recent Searches
+                          </span>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              clearAllRecentSearches();
+                            }}
+                            className="text-[9px] font-bold text-slate-400 hover:text-rose-400 cursor-pointer"
+                          >
+                            Clear All
+                          </button>
+                        </div>
+                        <div className="space-y-0.5 max-h-48 overflow-y-auto">
+                          {recentSearches.map((term, idx) => (
+                            <div
+                              key={idx}
+                              onMouseDown={() => {
+                                setSearchQuery(term);
+                                saveRecentSearch(term);
+                              }}
+                              className="flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-slate-900/60 cursor-pointer group/item"
+                            >
+                              <span className="text-[11px] text-slate-300 group-hover/item:text-teal-400 transition-colors font-sans truncate pr-2">
+                                {term}
+                              </span>
+                              <button
+                                type="button"
+                                onMouseDown={(e) => {
+                                  e.stopPropagation();
+                                  e.preventDefault();
+                                  removeRecentSearch(term);
+                                }}
+                                className="text-slate-400 hover:text-rose-400 p-1 rounded cursor-pointer opacity-100 transition-opacity"
+                              >
+                                <span className="text-sm font-bold">×</span>
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </motion.div>
 
@@ -829,19 +1137,34 @@ export default function App() {
                 <div className="px-4 py-3 bg-slate-950 border-b border-slate-900 flex flex-col gap-2.5 shrink-0">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest font-sans">
-                      Filter by budget
+                      Filter & Sort
                     </span>
-                    {(selectedPriceRange !== 'All' || customMaxPrice !== 30000) && (
-                      <button
-                        onClick={() => {
-                          setSelectedPriceRange('All');
-                          setCustomMaxPrice(30000);
-                        }}
-                        className="text-[10px] text-teal-400 font-bold hover:underline transition-all"
-                      >
-                        Reset Price
-                      </button>
-                    )}
+                    <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-[9px] font-black uppercase text-slate-500 font-sans tracking-wide">Sort:</span>
+                        <select
+                          value={sortBy}
+                          onChange={(e) => setSortBy(e.target.value as any)}
+                          className="bg-slate-900 border border-slate-800 text-[10px] font-bold text-teal-400 rounded-lg py-1 px-2 focus:outline-none focus:border-teal-500 transition-all font-sans cursor-pointer"
+                        >
+                          <option value="featured" className="bg-slate-950 text-slate-300">Featured</option>
+                          <option value="price-asc" className="bg-slate-950 text-slate-300">Price: Low to High</option>
+                          <option value="price-desc" className="bg-slate-950 text-slate-300">Price: High to Low</option>
+                        </select>
+                      </div>
+                      {(selectedPriceRange !== 'All' || customMaxPrice !== 30000 || sortBy !== 'featured') && (
+                        <button
+                          onClick={() => {
+                            setSelectedPriceRange('All');
+                            setCustomMaxPrice(30000);
+                            setSortBy('featured');
+                          }}
+                          className="text-[10px] text-teal-400 font-bold hover:underline transition-all"
+                        >
+                          Reset
+                        </button>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex flex-col gap-3">
@@ -908,14 +1231,14 @@ export default function App() {
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 0.98 }}
                         transition={{ duration: 0.5 }}
-                        className={`absolute inset-0 bg-gradient-to-r ${PROMO_SLIDES[currentSlide].color} flex flex-col justify-between p-5 md:p-8`}
+                        className={`absolute inset-0 bg-gradient-to-r ${activeSlide.color || 'from-teal-600/30 to-slate-900/40'} flex flex-col justify-between p-5 md:p-8`}
                       >
                         {/* Background Decorative Image / Product Image Preview */}
                         <div className="absolute right-0 bottom-0 top-0 w-1/2 md:w-2/5 overflow-hidden rounded-l-3xl">
                           <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-transparent to-transparent z-10" />
                           <img
-                            src={PROMO_SLIDES[currentSlide].image}
-                            alt={PROMO_SLIDES[currentSlide].title}
+                            src={activeSlide.image}
+                            alt={activeSlide.title}
                             className="w-full h-full object-cover opacity-80 group-hover/hero:scale-105 transition-transform duration-700"
                             referrerPolicy="no-referrer"
                           />
@@ -924,16 +1247,16 @@ export default function App() {
                         {/* Content Area */}
                         <div className="relative z-20 max-w-[60%] flex flex-col h-full justify-between items-start">
                           <span className="text-[9px] font-black uppercase tracking-widest bg-teal-500/20 text-teal-400 px-2.5 py-1 rounded-full border border-teal-500/30">
-                            {PROMO_SLIDES[currentSlide].badge}
+                            {activeSlide.badge}
                           </span>
 
                           <div className="my-2">
-                            <h2 className="text-xs font-black text-teal-400 font-mono tracking-widest uppercase">{PROMO_SLIDES[currentSlide].subtitle}</h2>
+                            <h2 className="text-xs font-black text-teal-400 font-mono tracking-widest uppercase">{activeSlide.subtitle}</h2>
                             <h1 className="text-lg md:text-2xl font-black tracking-tight text-white mt-1 uppercase">
-                              {PROMO_SLIDES[currentSlide].title}
+                              {activeSlide.title}
                             </h1>
                             <p className="text-[10px] md:text-xs text-slate-400 mt-1.5 font-medium leading-relaxed max-w-sm line-clamp-2 md:line-clamp-none">
-                              {PROMO_SLIDES[currentSlide].description}
+                              {activeSlide.description}
                             </p>
                           </div>
 
@@ -942,25 +1265,25 @@ export default function App() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                navigator.clipboard.writeText(PROMO_SLIDES[currentSlide].code);
-                                showToast(`Copied coupon code ${PROMO_SLIDES[currentSlide].code}! Applied at checkout.`);
+                                navigator.clipboard.writeText(activeSlide.code || 'WELCOME10');
+                                showToast(`Copied coupon code ${activeSlide.code || 'WELCOME10'}! Applied at checkout.`);
                               }}
                               className="px-3.5 py-1.5 bg-white/10 hover:bg-white/20 text-white rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1.5 transition-all border border-white/10"
                             >
-                              Code: <span className="text-teal-400 font-mono">{PROMO_SLIDES[currentSlide].code}</span>
+                              Code: <span className="text-teal-400 font-mono">{activeSlide.code || 'WELCOME10'}</span>
                             </button>
 
                             {/* Simulate Newsletter Broadcast Trigger */}
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleReleasePromotion(PROMO_SLIDES[currentSlide]);
+                                handleReleasePromotion(activeSlide);
                               }}
-                              disabled={broadcastingPromoId === PROMO_SLIDES[currentSlide].id}
+                              disabled={broadcastingPromoId === activeSlide.id}
                               className="px-3.5 py-1.5 bg-teal-500 hover:bg-teal-600 disabled:bg-slate-800 text-slate-950 disabled:text-slate-500 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center gap-1 transition-all"
                               title="Broadcast this promotion to all subscribed customers"
                             >
-                              {broadcastingPromoId === PROMO_SLIDES[currentSlide].id ? (
+                              {broadcastingPromoId === activeSlide.id ? (
                                 <span className="w-3 h-3 border border-slate-950 border-t-transparent rounded-full animate-spin" />
                               ) : (
                                 <Megaphone className="w-3 h-3" />
@@ -968,9 +1291,11 @@ export default function App() {
                               <span>Release Promo</span>
                             </button>
                             
-                            <span className="text-[10px] font-bold text-teal-400 bg-teal-500/10 border border-teal-500/20 px-2.5 py-1 rounded-lg">
-                              {PROMO_SLIDES[currentSlide].discount}
-                            </span>
+                            {activeSlide.discount && (
+                              <span className="text-[10px] font-bold text-teal-400 bg-teal-500/10 border border-teal-500/20 px-2.5 py-1 rounded-lg">
+                                {activeSlide.discount}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </motion.div>
@@ -978,7 +1303,7 @@ export default function App() {
 
                     {/* Navigation Dots */}
                     <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-30">
-                      {PROMO_SLIDES.map((_, idx) => (
+                      {allPromoSlides.map((_, idx) => (
                         <button
                           key={idx}
                           onClick={() => setCurrentSlide(idx)}
@@ -1029,9 +1354,9 @@ export default function App() {
                     </div>
                   )}
 
-                  {filteredProducts.length > 0 ? (
+                  {sortedProducts.length > 0 ? (
                     <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-5">
-                      {filteredProducts.map((prod) => (
+                      {sortedProducts.map((prod) => (
                         <ProductCard
                           key={prod.id}
                           product={prod}
@@ -1048,6 +1373,153 @@ export default function App() {
                       <p className="text-[10px]">Try broad words like "headphones" or "leather".</p>
                     </div>
                   )}
+
+                  {/* TRUST BADGES SECTION */}
+                  <div className="mt-12 pt-8 border-t border-slate-900 grid grid-cols-2 gap-4">
+                    {[
+                      { icon: ShieldCheck, title: "Secure Payments", desc: "100% encrypted checkout" },
+                      { icon: Truck, title: "Express Shipping", desc: "Free delivery over ₹999" },
+                      { icon: RotateCcw, title: "Easy 14-Day Returns", desc: "Hassle-free dynamic refunds" },
+                      { icon: Headphones, title: "Premium 24/7 Support", desc: "Dedicated concierge care" },
+                    ].map((badge, idx) => (
+                      <div key={idx} className="flex gap-2.5 p-3.5 rounded-2xl bg-slate-900/40 border border-slate-900 hover:border-teal-500/20 transition-all group">
+                        <div className="p-2.5 rounded-xl bg-teal-500/10 text-teal-400 group-hover:scale-110 transition-transform">
+                          <badge.icon className="w-4 h-4" />
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-[10px] font-black tracking-wide text-slate-200 uppercase">{badge.title}</span>
+                          <span className="text-[9px] text-slate-500 mt-0.5 leading-normal">{badge.desc}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* BENTO STATS SECTION */}
+                  <div className="mt-8 grid grid-cols-3 gap-3 bg-gradient-to-br from-slate-950 to-slate-900 border border-slate-900 p-4 rounded-3xl relative overflow-hidden">
+                    <div className="absolute top-0 right-0 w-24 h-24 bg-teal-500/5 rounded-full blur-2xl pointer-events-none" />
+                    {[
+                      { value: "4.9★", label: "Average Rating", desc: "From 12,000+ verified shoppers" },
+                      { value: "24-Hr", label: "Express Dispatch", desc: "Surgically packed and sent" },
+                      { value: "100%", label: "Genuine Certified", desc: "Direct manufacturer sourcing" },
+                    ].map((stat, idx) => (
+                      <div key={idx} className="flex flex-col items-center text-center">
+                        <span className="text-sm font-black text-teal-400 font-mono tracking-tight">{stat.value}</span>
+                        <span className="text-[9px] font-black text-slate-300 uppercase tracking-wide mt-1">{stat.label}</span>
+                        <span className="text-[8px] text-slate-500 mt-0.5 leading-tight">{stat.desc}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* FAQ ACCORDION SECTION */}
+                  <div className="mt-8 space-y-3">
+                    <div className="flex items-center gap-2 mb-1 px-1">
+                      <CircleDot className="w-3.5 h-3.5 text-teal-400" />
+                      <h3 className="text-[10px] font-black text-slate-400 uppercase tracking-wider font-mono">Frequently Asked Questions</h3>
+                    </div>
+                    {[
+                      {
+                        q: "Are all products authentic and covered by warranty?",
+                        a: "Absolutely. EasyFind0 is an authorized premium retailer. Every smart device, lifestyle accessory, and apparel piece is 100% genuine and carries full original manufacturer warranty plus our secure 1-year product shield."
+                      },
+                      {
+                        q: "How long does shipping take and can I track my order?",
+                        a: "Our express shipping typically delivers within 2-4 business days across India. Once dispatched, a live tracking link is immediately sent to your profile orders screen for instant parcel monitoring."
+                      },
+                      {
+                        q: "What is your return and refund policy?",
+                        a: "We offer a flexible 14-day return window. If you are not absolutely satisfied, initiate a return from your profile section, and our courier partners will schedule a free home pick-up. Refunds are credited instantly."
+                      }
+                    ].map((faq, idx) => {
+                      const isOpen = openFaq === idx;
+                      return (
+                        <div 
+                          key={idx} 
+                          className="border border-slate-900 rounded-2xl overflow-hidden bg-slate-900/20 transition-all hover:border-slate-800"
+                        >
+                          <button
+                            onClick={() => setOpenFaq(isOpen ? null : idx)}
+                            className="w-full flex items-center justify-between p-4 text-left transition-colors cursor-pointer focus:outline-none"
+                          >
+                            <span className="text-[11px] font-bold text-slate-200 pr-4 leading-normal">{faq.q}</span>
+                            <ChevronDown className={`w-3.5 h-3.5 text-slate-500 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-180 text-teal-400' : ''}`} />
+                          </button>
+                          <motion.div
+                            initial={false}
+                            animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
+                            transition={{ duration: 0.3, ease: 'easeInOut' }}
+                            className="overflow-hidden"
+                          >
+                            <div className="px-4 pb-4 text-[10px] text-slate-450 leading-relaxed border-t border-slate-900/60 pt-2.5">
+                              {faq.a}
+                            </div>
+                          </motion.div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* STOREFOOTER & NEWSLETTER SECTION */}
+                  <div className="mt-12 pt-8 border-t border-slate-900 pb-8 flex flex-col gap-6">
+                    <div className="bg-gradient-to-r from-slate-950 to-slate-900 border border-slate-900 rounded-3xl p-5 relative overflow-hidden flex flex-col gap-4">
+                      <div className="absolute -bottom-10 -right-10 w-28 h-28 bg-teal-500/10 rounded-full blur-2xl pointer-events-none" />
+                      <div className="flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-teal-400" />
+                        <span className="text-[10px] font-black text-teal-400 tracking-widest font-mono uppercase">EasyFind0 Insider</span>
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-black text-white uppercase tracking-tight">Unlock 15% Off Your Next Discovery</h4>
+                        <p className="text-[9px] text-slate-550 mt-1 leading-normal max-w-xs">
+                          Subscribe for bespoke drops, direct member rewards, and find alerts.
+                        </p>
+                      </div>
+                      
+                      {newsletterSubscribed ? (
+                        <div className="bg-teal-500/10 border border-teal-500/30 text-teal-400 p-3.5 rounded-2xl flex items-center justify-center gap-2 text-[10px] font-black uppercase tracking-wider animate-pulse">
+                          <Check className="w-4 h-4" /> Successfully Subscribed! Check your inbox.
+                        </div>
+                      ) : (
+                        <form 
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            if (newsletterEmail.trim()) {
+                              setNewsletterSubscribed(true);
+                              showToast("📨 Subscribed to EasyFind0 newsletter!");
+                            }
+                          }}
+                          className="flex gap-2"
+                        >
+                          <input
+                            type="email"
+                            required
+                            placeholder="Enter your concierge email"
+                            value={newsletterEmail}
+                            onChange={(e) => setNewsletterEmail(e.target.value)}
+                            className="flex-1 bg-slate-950 border border-slate-800 focus:border-teal-500 text-[10px] font-medium text-white placeholder-slate-600 rounded-2xl px-3.5 focus:outline-none transition-colors"
+                          />
+                          <button 
+                            type="submit"
+                            className="bg-teal-500 hover:bg-teal-600 text-slate-950 px-4 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center gap-1 cursor-pointer active:scale-95 shrink-0 font-sans"
+                          >
+                            <span>Subscribe</span>
+                            <Send className="w-3 h-3" />
+                          </button>
+                        </form>
+                      )}
+                    </div>
+
+                    {/* Brand Meta Footer */}
+                    <div className="flex flex-col items-center text-center gap-3 pt-2">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[12px] font-black tracking-widest text-white uppercase font-sans">
+                          EASY<span className="text-teal-400 font-mono">FIND0</span>
+                        </span>
+                        <span className="text-[7px] font-extrabold text-slate-600 bg-slate-950 px-2 py-0.5 rounded border border-slate-900 font-mono uppercase">VERIFIED</span>
+                      </div>
+                      <p className="text-[9px] text-slate-600 leading-normal max-w-xs font-medium">
+                        © 2026 EasyFind0. Built with premium specifications, carbon fiber materials, and absolute precision. All Rights Reserved.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -1183,18 +1655,18 @@ export default function App() {
               <button
                 onClick={() => setActiveTab('cart')}
                 className={`flex flex-col items-center justify-center gap-0.5 h-full transition-all duration-300 relative ${
-                  activeTab === 'cart' ? 'text-teal-600 scale-105 font-black' : 'text-slate-400 hover:text-slate-600'
+                  activeTab === 'cart' ? 'text-teal-600 scale-105 font-black' : 'text-slate-400 hover:text-slate-600 scale-100'
                 }`}
               >
                 <div className="relative">
                   <ShoppingBag className="w-4.5 h-4.5" />
                   {cartBadgeCount > 0 && (
-                    <span className="absolute -top-1.5 -right-2 bg-slate-900 text-white font-black text-[8px] w-4 h-4 rounded-full flex items-center justify-center font-mono">
+                    <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white font-black text-[7px] w-3.5 h-3.5 rounded-full flex items-center justify-center font-mono ring-2 ring-white">
                       {cartBadgeCount}
                     </span>
                   )}
                 </div>
-                <span className="text-[8px] font-bold tracking-wider uppercase">Bag</span>
+                <span className="text-[8px] font-bold tracking-wider uppercase">Cart</span>
                 {activeTab === 'cart' && (
                   <span className="absolute bottom-1 w-1 h-1 rounded-full bg-teal-600 shadow-md shadow-teal-600/50" />
                 )}

@@ -10,9 +10,9 @@ import {
   loginUser, registerUser, logoutUser, getUserProfile, 
   updateUserProfile, getUserOrders, isFirebaseAvailable,
   setupRecaptchaVerifier, loginWithPhone, verifyPhoneOtp,
-  getOrderById, addCustomProduct
+  getOrderById, addCustomProduct, addCustomAdvertisement, getCustomAdvertisements, deleteCustomAdvertisement
 } from '../lib/firebase';
-import { Address, SavedCard, Order } from '../types';
+import { Address, SavedCard, Order, Advertisement } from '../types';
 
 interface ProfileProps {
   currentUser: any;
@@ -82,7 +82,11 @@ export default function Profile({
       if (result.success) {
         setVerificationId(result.confirmationResult || result);
         setOtpSent(true);
-        setPhoneNotice('OTP Code successfully dispatched to ' + phoneNumber + '.');
+        if (result.isMock) {
+          setPhoneNotice('🧪 Sandbox Bypass Active: Enter any 6-digit code (e.g. 123456) to login immediately!');
+        } else {
+          setPhoneNotice('OTP Code successfully dispatched to ' + phoneNumber + '.');
+        }
       }
     } catch (err: any) {
       console.error('Phone Login Send Error', err);
@@ -163,10 +167,11 @@ export default function Profile({
   // Dynamic Product Insertion States
   const [prodName, setProdName] = useState('');
   const [prodPrice, setProdPrice] = useState('');
+  const [prodStock, setProdStock] = useState('10');
   const [prodCategory, setProdCategory] = useState('Electronics');
   const [prodDescription, setProdDescription] = useState('');
   const [prodSpecs, setProdSpecs] = useState<[string, string][]>([
-    ['Brand', 'LuxeCart Signature'],
+    ['Brand', 'EasyFind0 Signature'],
     ['Condition', 'New']
   ]);
   const [prodColors, setProdColors] = useState<string[]>(['Classic Black', 'Pure White']);
@@ -175,6 +180,36 @@ export default function Profile({
   const [addProdLoading, setAddProdLoading] = useState(false);
   const [addProdError, setAddProdError] = useState('');
   const [addProdSuccess, setAddProdSuccess] = useState(false);
+
+  // Dynamic Advertisement Insertion States
+  const [vendorTab, setVendorTab] = useState<'products' | 'advertisements'>('products');
+  const [adTitle, setAdTitle] = useState('');
+  const [adSubtitle, setAdSubtitle] = useState('');
+  const [adDescription, setAdDescription] = useState('');
+  const [adImage, setAdImage] = useState('');
+  const [adColor, setAdColor] = useState('from-blue-600/30 to-slate-900/40');
+  const [adBadge, setAdBadge] = useState('SPECIAL OFFER');
+  const [adCode, setAdCode] = useState('');
+  const [adDiscount, setAdDiscount] = useState('');
+  const [adLoading, setAdLoading] = useState(false);
+  const [adError, setAdError] = useState('');
+  const [adSuccess, setAdSuccess] = useState(false);
+  const [customAdsList, setCustomAdsList] = useState<Advertisement[]>([]);
+
+  const loadCustomAds = async () => {
+    try {
+      const ads = await getCustomAdvertisements();
+      setCustomAdsList(ads || []);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  useEffect(() => {
+    if (subView === 'vendor') {
+      loadCustomAds();
+    }
+  }, [subView]);
 
   // Address editing states
   const [newAddr, setNewAddr] = useState<Partial<Address>>({
@@ -531,6 +566,9 @@ export default function Profile({
       }
     });
 
+    const stockNum = parseInt(prodStock);
+    const finalStock = isNaN(stockNum) ? 10 : stockNum;
+
     setAddProdLoading(true);
     try {
       await addCustomProduct({
@@ -542,7 +580,8 @@ export default function Profile({
         specs: specsObj,
         colors: prodColors.filter(c => c.trim() !== ''),
         sizes: prodSizes.filter(s => s.trim() !== ''),
-        inStock: true
+        stock: finalStock,
+        inStock: finalStock > 0
       });
 
       setAddProdSuccess(true);
@@ -550,9 +589,10 @@ export default function Profile({
       // Reset form fields
       setProdName('');
       setProdPrice('');
+      setProdStock('10');
       setProdDescription('');
       setProdSpecs([
-        ['Brand', 'LuxeCart Signature'],
+        ['Brand', 'EasyFind0 Signature'],
         ['Condition', 'New']
       ]);
       setProdColors(['Classic Black', 'Pure White']);
@@ -567,6 +607,76 @@ export default function Profile({
       setAddProdError(err.message || 'An error occurred while creating the product.');
     } finally {
       setAddProdLoading(false);
+    }
+  };
+
+  const handleCreateAdSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAdError('');
+    setAdSuccess(false);
+
+    if (!adTitle.trim() || !adSubtitle.trim()) {
+      setAdError('Please enter both Title and Subtitle.');
+      return;
+    }
+
+    let finalAdImage = adImage.trim();
+    if (!finalAdImage) {
+      finalAdImage = 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600&auto=format&fit=crop&q=80';
+    }
+
+    setAdLoading(true);
+    try {
+      await addCustomAdvertisement({
+        title: adTitle.trim(),
+        subtitle: adSubtitle.trim(),
+        description: adDescription.trim() || 'Exclusive sandbox discount.',
+        image: finalAdImage,
+        color: adColor,
+        badge: adBadge.trim() || 'ADVERTISEMENT',
+        code: adCode.trim() || undefined,
+        discount: adDiscount.trim() || undefined,
+      });
+
+      setAdSuccess(true);
+      
+      // Reset fields
+      setAdTitle('');
+      setAdSubtitle('');
+      setAdDescription('');
+      setAdImage('');
+      setAdColor('from-blue-600/30 to-slate-900/40');
+      setAdBadge('SPECIAL OFFER');
+      setAdCode('');
+      setAdDiscount('');
+
+      // Refresh list in Profile and App
+      await loadCustomAds();
+      if (onRefreshProducts) {
+        onRefreshProducts();
+      }
+    } catch (err: any) {
+      setAdError(err.message || 'An error occurred while creating the advertisement.');
+    } finally {
+      setAdLoading(false);
+    }
+  };
+
+  const handleDeleteAd = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this advertisement?')) return;
+    try {
+      const ok = await deleteCustomAdvertisement(id);
+      if (ok) {
+        await loadCustomAds();
+        if (onRefreshProducts) {
+          onRefreshProducts();
+        }
+      } else {
+        alert('Failed to delete advertisement.');
+      }
+    } catch (e) {
+      console.error(e);
+      alert('Failed to delete advertisement.');
     }
   };
 
@@ -870,27 +980,6 @@ export default function Profile({
             </button>
 
             <button
-              onClick={() => setSubView('bank')}
-              className="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800/80 p-4 rounded-xl transition-colors shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-teal-500/10 rounded-lg text-teal-400 border border-teal-500/20">
-                  <Landmark className="w-4 h-4" />
-                </div>
-                <div className="text-left">
-                  <p className="text-xs font-bold text-slate-100">Merchant Bank Account</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Configure bank details for direct customer payments</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono text-slate-400 font-bold">
-                  {profileData?.bankAccount?.accountNumber ? 'Configured' : 'Not Configured'}
-                </span>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              </div>
-            </button>
-
-            <button
               onClick={() => {
                 setSubView('vendor');
                 setAddProdSuccess(false);
@@ -911,57 +1000,6 @@ export default function Profile({
                 <span className="text-[10px] font-mono text-teal-400 bg-teal-400/10 border border-teal-400/20 px-2 py-0.5 rounded font-extrabold uppercase">
                   Add Item
                 </span>
-                <ChevronRight className="w-4 h-4 text-slate-400" />
-              </div>
-            </button>
-
-            {/* Newsletter Subscription Toggle Option */}
-            <div className="w-full flex items-center justify-between bg-slate-900 border border-slate-800/80 p-4 rounded-xl shadow-sm">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-teal-500/10 rounded-lg text-teal-400 border border-teal-500/20">
-                  <Mail className="w-4 h-4" />
-                </div>
-                <div className="text-left">
-                  <p className="text-xs font-bold text-slate-100">Subscribe to Newsletters</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Receive notifications for new promotions and exclusive product releases</p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={handleToggleNewsletter}
-                className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  profileData?.newsletterSubscribed ? 'bg-teal-500' : 'bg-slate-800'
-                }`}
-                aria-label="Subscribe to newsletters toggle"
-              >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    profileData?.newsletterSubscribed ? 'translate-x-5' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-
-            {/* Simulated Inbox Row Button */}
-            <button
-              onClick={() => setSubView('inbox')}
-              className="w-full flex items-center justify-between bg-slate-900 hover:bg-slate-800 border border-slate-800/80 p-4 rounded-xl transition-colors shadow-sm"
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-teal-500/10 rounded-lg text-teal-400 border border-teal-500/20">
-                  <Inbox className="w-4 h-4" />
-                </div>
-                <div className="text-left">
-                  <p className="text-xs font-bold text-slate-100">Simulated Email Inbox</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Inspect real-time system emails sent to your registered address</p>
-                </div>
-              </div>
-              <div className="flex items-center gap-1.5">
-                {recipientEmailsList.length > 0 && (
-                  <span className="text-[10px] font-mono bg-teal-500/20 text-teal-300 border border-teal-500/30 px-1.5 py-0.5 rounded-md font-extrabold">
-                    {recipientEmailsList.length}
-                  </span>
-                )}
                 <ChevronRight className="w-4 h-4 text-slate-400" />
               </div>
             </button>
@@ -1623,229 +1661,478 @@ export default function Profile({
             >
               <ChevronRight className="w-4 h-4 rotate-180" /> Back
             </button>
-            <h3 className="text-sm font-bold text-slate-100">Add New Product</h3>
+            <h3 className="text-sm font-bold text-slate-100">Seller Portal</h3>
             <div className="w-10" />
           </div>
 
+          {/* Seller Portal Tab Switcher */}
+          <div className="flex border-b border-slate-850 shrink-0">
+            <button
+              onClick={() => setVendorTab('products')}
+              className={`flex-1 py-2 text-center text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
+                vendorTab === 'products'
+                  ? 'border-teal-500 text-teal-400 font-black'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              📦 Products
+            </button>
+            <button
+              onClick={() => setVendorTab('advertisements')}
+              className={`flex-1 py-2 text-center text-xs font-black uppercase tracking-wider border-b-2 transition-all ${
+                vendorTab === 'advertisements'
+                  ? 'border-teal-500 text-teal-400 font-black'
+                  : 'border-transparent text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              📢 Advertisements
+            </button>
+          </div>
+
           <div className="bg-slate-900 border border-slate-800 p-4 rounded-xl space-y-4 shadow-md overflow-y-auto flex-1 pb-16 scrollbar-none">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-mono">Product Registration Form</span>
-              {isFirebaseAvailable ? (
-                <span className="text-[8px] font-mono text-teal-400 bg-teal-500/10 border border-teal-500/20 px-1.5 py-0.5 rounded font-bold uppercase">Cloud Connected</span>
-              ) : (
-                <span className="text-[8px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded font-bold uppercase">Local Sandbox Storage</span>
-              )}
-            </div>
-
-            {addProdSuccess && (
-              <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-3 rounded-xl text-xs space-y-1">
-                <p className="font-bold">✓ Product successfully listed!</p>
-                <p className="text-[10px] text-slate-400">Your new item is now live in the store database and available for purchase.</p>
-              </div>
-            )}
-
-            {addProdError && (
-              <div className="bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3 rounded-xl text-xs flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
-                <p>{addProdError}</p>
-              </div>
-            )}
-
-            <form onSubmit={handleAddProductSubmit} className="space-y-4 text-xs text-slate-200 pb-4">
-              {/* Product Name */}
-              <div className="space-y-1">
-                <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Product Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. AeroGlide Elite Wireless Headphones"
-                  value={prodName}
-                  onChange={(e) => setProdName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-medium"
-                />
-              </div>
-
-              {/* Price and Category */}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Price (in ₹)</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    placeholder="e.g. 299.99"
-                    value={prodPrice}
-                    onChange={(e) => setProdPrice(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-mono font-bold"
-                  />
+            {vendorTab === 'products' ? (
+              <>
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-mono">Product Registration Form</span>
+                  {isFirebaseAvailable ? (
+                    <span className="text-[8px] font-mono text-teal-400 bg-teal-500/10 border border-teal-500/20 px-1.5 py-0.5 rounded font-bold uppercase">Cloud Connected</span>
+                  ) : (
+                    <span className="text-[8px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded font-bold uppercase">Local Sandbox Storage</span>
+                  )}
                 </div>
 
-                <div className="space-y-1">
-                  <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Category</label>
-                  <select
-                    value={prodCategory}
-                    onChange={(e) => setProdCategory(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-150 focus:outline-none focus:border-teal-500 font-medium"
-                  >
-                    <option value="Electronics">Electronics</option>
-                    <option value="Tech Gadgets">Tech Gadgets</option>
-                    <option value="Bags">Bags</option>
-                    <option value="Home & Office">Home & Office</option>
-                    <option value="Kids Wear">Kids Wear</option>
-                    <option value="Home Needs">Home Needs</option>
-                    <option value="Men Fashion">Men Fashion</option>
-                    <option value="Women Fashion">Women Fashion</option>
-                    <option value="Accessories">Accessories</option>
-                    <option value="Makeup">Makeup</option>
-                    <option value="Skin Care">Skin Care</option>
-                  </select>
-                </div>
-              </div>
+                {addProdSuccess && (
+                  <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-3 rounded-xl text-xs space-y-1">
+                    <p className="font-bold">✓ Product successfully listed!</p>
+                    <p className="text-[10px] text-slate-400">Your new item is now live in the store database and available for purchase.</p>
+                  </div>
+                )}
 
-              {/* Description */}
-              <div className="space-y-1">
-                <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Product Description</label>
-                <textarea
-                  placeholder="Provide a compelling description with details about this product..."
-                  value={prodDescription}
-                  onChange={(e) => setProdDescription(e.target.value)}
-                  rows={3}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-medium resize-none"
-                />
-              </div>
+                {addProdError && (
+                  <div className="bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3 rounded-xl text-xs flex items-start gap-2">
+                    <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+                    <p>{addProdError}</p>
+                  </div>
+                )}
 
-              {/* Product Images */}
-              <div className="space-y-2">
-                <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Product Images (URLs)</label>
-                {prodImages.map((img, idx) => (
-                  <div key={idx} className="flex gap-2 items-center">
+                <form onSubmit={handleAddProductSubmit} className="space-y-4 text-xs text-slate-200 pb-4">
+                  {/* Product Name */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Product Name</label>
                     <input
                       type="text"
-                      placeholder="https://images.unsplash.com/photo-..."
-                      value={img}
-                      onChange={(e) => {
-                        const next = [...prodImages];
-                        next[idx] = e.target.value;
-                        setProdImages(next);
-                      }}
-                      className="flex-1 bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-100 focus:outline-none focus:border-teal-500 text-[11px] font-mono"
+                      required
+                      placeholder="e.g. AeroGlide Elite Wireless Headphones"
+                      value={prodName}
+                      onChange={(e) => setProdName(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-medium"
                     />
-                    {prodImages.length > 1 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setProdImages(prodImages.filter((_, i) => i !== idx));
-                        }}
-                        className="p-2 text-rose-500 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 rounded-lg"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    )}
                   </div>
-                ))}
-                <button
-                  type="button"
-                  onClick={() => setProdImages([...prodImages, ''])}
-                  className="text-[10px] text-teal-400 font-bold flex items-center gap-1 hover:underline"
-                >
-                  <Plus className="w-3 h-3" /> Add Image URL Row
-                </button>
-              </div>
 
-              {/* Colors */}
-              <div className="space-y-1">
-                <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Available Colors</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Classic Black, Silver Gray, Arctic White"
-                  value={prodColors.join(', ')}
-                  onChange={(e) => setProdColors(e.target.value.split(',').map(s => s.trim()))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500"
-                />
-              </div>
-
-              {/* Sizes */}
-              <div className="space-y-1">
-                <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Available Sizes (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Standard, Small, Large"
-                  value={prodSizes.join(', ')}
-                  onChange={(e) => setProdSizes(e.target.value.split(',').map(s => s.trim()))}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500"
-                />
-              </div>
-
-              {/* Specifications / Specs Builder */}
-              <div className="space-y-2">
-                <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Product Specifications (Key / Value)</label>
-                <div className="space-y-2">
-                  {prodSpecs.map(([key, val], idx) => (
-                    <div key={idx} className="flex gap-2 items-center">
+                  {/* Price, Stock and Category */}
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="space-y-1">
+                      <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Price (in ₹)</label>
                       <input
-                        type="text"
-                        placeholder="Spec Name (e.g. Weight)"
-                        value={key}
-                        onChange={(e) => {
-                          const next = [...prodSpecs];
-                          next[idx] = [e.target.value, val];
-                          setProdSpecs(next);
-                        }}
-                        className="w-1/2 bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-100 focus:outline-none focus:border-teal-500 text-[11px]"
+                        type="number"
+                        step="0.01"
+                        required
+                        placeholder="e.g. 299.99"
+                        value={prodPrice}
+                        onChange={(e) => setProdPrice(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-mono font-bold"
                       />
-                      <input
-                        type="text"
-                        placeholder="Spec Value (e.g. 250g)"
-                        value={val}
-                        onChange={(e) => {
-                          const next = [...prodSpecs];
-                          next[idx] = [key, e.target.value];
-                          setProdSpecs(next);
-                        }}
-                        className="w-1/2 bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-100 focus:outline-none focus:border-teal-500 text-[11px]"
-                      />
-                      {prodSpecs.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setProdSpecs(prodSpecs.filter((_, i) => i !== idx));
-                          }}
-                          className="p-2 text-rose-500 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 rounded-lg"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
                     </div>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setProdSpecs([...prodSpecs, ['', '']])}
-                  className="text-[10px] text-teal-400 font-bold flex items-center gap-1 hover:underline"
-                >
-                  <Plus className="w-3 h-3" /> Add Specification Row
-                </button>
-              </div>
 
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={addProdLoading}
-                className="w-full py-3 bg-teal-500 hover:bg-teal-600 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
-              >
-                {addProdLoading ? (
-                  <>
-                    <span className="w-3.5 h-3.5 border border-slate-950 border-t-transparent rounded-full animate-spin" />
-                    <span>Listing Product...</span>
-                  </>
-                ) : (
-                  <>
-                    <Plus className="w-4 h-4" />
-                    <span>List Product to Catalog</span>
-                  </>
+                    <div className="space-y-1">
+                      <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Stock Count</label>
+                      <input
+                        type="number"
+                        required
+                        min="0"
+                        placeholder="e.g. 10"
+                        value={prodStock}
+                        onChange={(e) => setProdStock(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-mono font-bold"
+                      />
+                    </div>
+
+                    <div className="space-y-1">
+                      <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Category</label>
+                      <select
+                        value={prodCategory}
+                        onChange={(e) => setProdCategory(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-150 focus:outline-none focus:border-teal-500 font-medium"
+                      >
+                        <option value="Electronics">Electronics</option>
+                        <option value="Tech Gadgets">Tech Gadgets</option>
+                        <option value="Bags">Bags</option>
+                        <option value="Home & Office">Home & Office</option>
+                        <option value="Kids Wear">Kids Wear</option>
+                        <option value="Home Needs">Home Needs</option>
+                        <option value="Men Fashion">Men Fashion</option>
+                        <option value="Women Fashion">Women Fashion</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Makeup">Makeup</option>
+                        <option value="Skin Care">Skin Care</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Product Description</label>
+                    <textarea
+                      placeholder="Provide a compelling description with details about this product..."
+                      value={prodDescription}
+                      onChange={(e) => setProdDescription(e.target.value)}
+                      rows={3}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-medium resize-none"
+                    />
+                  </div>
+
+                  {/* Product Images */}
+                  <div className="space-y-2">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Product Images (URLs)</label>
+                    {prodImages.map((img, idx) => (
+                      <div key={idx} className="flex gap-2 items-center">
+                        <input
+                          type="text"
+                          placeholder="https://images.unsplash.com/photo-..."
+                          value={img}
+                          onChange={(e) => {
+                            const next = [...prodImages];
+                            next[idx] = e.target.value;
+                            setProdImages(next);
+                          }}
+                          className="flex-1 bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-100 focus:outline-none focus:border-teal-500 text-[11px] font-mono"
+                        />
+                        {prodImages.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setProdImages(prodImages.filter((_, i) => i !== idx));
+                            }}
+                            className="p-2 text-rose-500 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 rounded-lg"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => setProdImages([...prodImages, ''])}
+                      className="text-[10px] text-teal-400 font-bold flex items-center gap-1 hover:underline"
+                    >
+                      <Plus className="w-3 h-3" /> Add Image URL Row
+                    </button>
+                  </div>
+
+                  {/* Colors */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Available Colors</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Classic Black, Silver Gray, Arctic White"
+                      value={prodColors.join(', ')}
+                      onChange={(e) => setProdColors(e.target.value.split(',').map(s => s.trim()))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500"
+                    />
+                  </div>
+
+                  {/* Sizes */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Available Sizes (Optional)</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Standard, Small, Large"
+                      value={prodSizes.join(', ')}
+                      onChange={(e) => setProdSizes(e.target.value.split(',').map(s => s.trim()))}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500"
+                    />
+                  </div>
+
+                  {/* Specifications / Specs Builder */}
+                  <div className="space-y-2">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Product Specifications (Key / Value)</label>
+                    <div className="space-y-2">
+                      {prodSpecs.map(([key, val], idx) => (
+                        <div key={idx} className="flex gap-2 items-center">
+                          <input
+                            type="text"
+                            placeholder="Spec Name (e.g. Weight)"
+                            value={key}
+                            onChange={(e) => {
+                              const next = [...prodSpecs];
+                              next[idx] = [e.target.value, val];
+                              setProdSpecs(next);
+                            }}
+                            className="w-1/2 bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-100 focus:outline-none focus:border-teal-500 text-[11px]"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Spec Value (e.g. 250g)"
+                            value={val}
+                            onChange={(e) => {
+                              const next = [...prodSpecs];
+                              next[idx] = [key, e.target.value];
+                              setProdSpecs(next);
+                            }}
+                            className="w-1/2 bg-slate-950 border border-slate-800 rounded-lg p-2 text-slate-100 focus:outline-none focus:border-teal-500 text-[11px]"
+                          />
+                          {prodSpecs.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setProdSpecs(prodSpecs.filter((_, i) => i !== idx));
+                              }}
+                              className="p-2 text-rose-500 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 rounded-lg"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setProdSpecs([...prodSpecs, ['', '']])}
+                      className="text-[10px] text-teal-400 font-bold flex items-center gap-1 hover:underline"
+                    >
+                      <Plus className="w-3 h-3" /> Add Specification Row
+                    </button>
+                  </div>
+
+                  {/* Submit Button */}
+                  <button
+                    type="submit"
+                    disabled={addProdLoading}
+                    className="w-full py-3 bg-teal-500 hover:bg-teal-600 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
+                  >
+                    {addProdLoading ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border border-slate-950 border-t-transparent rounded-full animate-spin" />
+                        <span>Listing Product...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4" />
+                        <span>List Product to Catalog</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              </>
+            ) : (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+                  <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest font-mono">Create New Advertisement / Campaign</span>
+                  {isFirebaseAvailable ? (
+                    <span className="text-[8px] font-mono text-teal-400 bg-teal-500/10 border border-teal-500/20 px-1.5 py-0.5 rounded font-bold uppercase">Cloud Connected</span>
+                  ) : (
+                    <span className="text-[8px] font-mono text-amber-400 bg-amber-500/10 border border-amber-500/20 px-1.5 py-0.5 rounded font-bold uppercase">Local Sandbox Storage</span>
+                  )}
+                </div>
+
+                {adSuccess && (
+                  <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 p-3 rounded-xl text-xs space-y-1">
+                    <p className="font-bold">✓ Advertisement successfully launched!</p>
+                    <p className="text-[10px] text-slate-400">Your campaign is live and will now display inside the main store carousel.</p>
+                  </div>
                 )}
-              </button>
-            </form>
+
+                {adError && (
+                  <div className="bg-rose-500/10 border border-rose-500/30 text-rose-400 p-3 rounded-xl text-xs flex items-start gap-2">
+                    <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5 text-rose-500" />
+                    <p>{adError}</p>
+                  </div>
+                )}
+
+                <form onSubmit={handleCreateAdSubmit} className="space-y-4 text-xs text-slate-200 pb-4">
+                  {/* Campaign Title */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Campaign Title</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. ULTRALIGHT PRO S"
+                      value={adTitle}
+                      onChange={(e) => setAdTitle(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-bold uppercase"
+                    />
+                  </div>
+
+                  {/* Campaign Subtitle */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Campaign Subtitle</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Pure Carbon Fiber Frame"
+                      value={adSubtitle}
+                      onChange={(e) => setAdSubtitle(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500"
+                    />
+                  </div>
+
+                  {/* Description */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Description</label>
+                    <textarea
+                      rows={3}
+                      placeholder="e.g. Engineered with aerospace precision to sustain maximum comfort during intensive use cases."
+                      value={adDescription}
+                      onChange={(e) => setAdDescription(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500"
+                    />
+                  </div>
+
+                  {/* Image URL */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Campaign Banner Image URL</label>
+                    <input
+                      type="url"
+                      placeholder="e.g. https://images.unsplash.com/... (or blank for default)"
+                      value={adImage}
+                      onChange={(e) => setAdImage(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-mono text-[10px]"
+                    />
+                  </div>
+
+                  {/* Preset Colors Picker */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono mb-1.5">Background Gradient Theme</label>
+                    <div className="grid grid-cols-2 gap-2">
+                      {[
+                        { name: 'Blue Twilight', value: 'from-blue-600/30 to-slate-900/40', style: 'bg-gradient-to-r from-blue-600/40 to-slate-900/50 text-white' },
+                        { name: 'Teal Emerald', value: 'from-teal-600/30 to-slate-900/40', style: 'bg-gradient-to-r from-teal-600/40 to-slate-900/50 text-white' },
+                        { name: 'Rose Carbon', value: 'from-rose-600/30 to-slate-900/40', style: 'bg-gradient-to-r from-rose-600/40 to-slate-900/50 text-white' },
+                        { name: 'Amber Gold', value: 'from-amber-600/30 to-slate-900/40', style: 'bg-gradient-to-r from-amber-600/40 to-slate-900/50 text-white' },
+                        { name: 'Violet Velvet', value: 'from-violet-600/30 to-slate-900/40', style: 'bg-gradient-to-r from-violet-600/40 to-slate-900/50 text-white' },
+                        { name: 'Dark Void', value: 'from-slate-800/50 to-slate-950/80', style: 'bg-gradient-to-r from-slate-800/60 to-slate-950/90 text-white' }
+                      ].map((preset) => (
+                        <button
+                          key={preset.value}
+                          type="button"
+                          onClick={() => setAdColor(preset.value)}
+                          className={`p-2 rounded-lg border text-[10px] font-bold text-center flex items-center justify-between ${preset.style} ${
+                            adColor === preset.value ? 'border-teal-400 ring-1 ring-teal-400/40' : 'border-slate-800 hover:border-slate-700 font-medium'
+                          }`}
+                        >
+                          <span>{preset.name}</span>
+                          {adColor === preset.value && <Check className="w-3.5 h-3.5 text-teal-400 shrink-0" />}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3.5">
+                    {/* Badge */}
+                    <div className="space-y-1">
+                      <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Campaign Badge</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. SPECIAL OFFER"
+                        value={adBadge}
+                        onChange={(e) => setAdBadge(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-bold uppercase"
+                      />
+                    </div>
+
+                    {/* Discount Value */}
+                    <div className="space-y-1">
+                      <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Discount Value</label>
+                      <input
+                        type="text"
+                        placeholder="e.g. 20% OFF"
+                        value={adDiscount}
+                        onChange={(e) => setAdDiscount(e.target.value)}
+                        className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-bold"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Promo Code */}
+                  <div className="space-y-1">
+                    <label className="text-[9px] uppercase font-black tracking-wider text-slate-400 block font-mono">Promo Coupon Code</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. SAVE20"
+                      value={adCode}
+                      onChange={(e) => setAdCode(e.target.value.toUpperCase())}
+                      className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-slate-100 focus:outline-none focus:border-teal-500 font-mono font-bold"
+                    />
+                  </div>
+
+                  {/* Submit Button */}
+                  <button
+                    type="submit"
+                    disabled={adLoading}
+                    className="w-full py-3 bg-teal-500 hover:bg-teal-600 disabled:bg-slate-800 disabled:text-slate-500 text-slate-950 font-black text-xs uppercase tracking-wider rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5"
+                  >
+                    {adLoading ? (
+                      <>
+                        <span className="w-3.5 h-3.5 border border-slate-950 border-t-transparent rounded-full animate-spin" />
+                        <span>Launching Campaign...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="w-4 h-4" />
+                        <span>Launch Campaign to Carousel</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+
+                {/* Campaign Management list */}
+                <div className="space-y-3.5 pt-4 border-t border-slate-800">
+                  <h4 className="text-[10px] font-black uppercase text-slate-400 tracking-wider font-mono">Active Custom Campaigns ({customAdsList.length})</h4>
+                  
+                  {customAdsList.length === 0 ? (
+                    <p className="text-[10px] text-slate-500 italic font-mono text-center py-4 bg-slate-950/40 rounded-xl border border-dashed border-slate-850">No custom advertisements launched yet. Create one above to see it live.</p>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {customAdsList.map((ad) => (
+                        <div key={ad.id} className="bg-slate-950 border border-slate-850 p-3 rounded-xl flex items-center justify-between gap-3 shadow-md">
+                          <div className="flex items-center gap-3 overflow-hidden">
+                            <img
+                              src={ad.image}
+                              alt={ad.title}
+                              className="w-10 h-10 object-cover rounded-lg border border-slate-800 shrink-0"
+                              referrerPolicy="no-referrer"
+                            />
+                            <div className="text-left overflow-hidden">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[8px] font-bold font-mono px-1 py-0.5 rounded uppercase tracking-wider bg-teal-500/10 text-teal-400 border border-teal-500/20">
+                                  {ad.badge}
+                                </span>
+                                {ad.discount && (
+                                  <span className="text-[8px] font-bold font-mono text-emerald-400">
+                                    {ad.discount}
+                                  </span>
+                                )}
+                              </div>
+                              <h5 className="text-[11px] font-bold text-slate-200 truncate mt-0.5">{ad.title}</h5>
+                              <p className="text-[9px] text-slate-450 font-medium truncate">{ad.subtitle}</p>
+                            </div>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAd(ad.id)}
+                            className="p-2 text-rose-500 bg-rose-500/10 border border-rose-500/20 hover:bg-rose-500/20 rounded-lg shrink-0 transition-colors"
+                            title="Delete Campaign"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

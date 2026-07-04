@@ -197,7 +197,7 @@ export default function DeviceFrame({ children }: DeviceFrameProps) {
                 <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
               </div>
               <div className="flex-1 max-w-md mx-4 bg-slate-950/80 border border-slate-800 px-3 py-1 rounded-lg text-xs text-slate-400 text-center truncate">
-                https://luxecart-storefront-ssl.api/checkout
+                https://easyfind0-storefront-ssl.api/explore
               </div>
               <div className="w-16" />
             </div>
